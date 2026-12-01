@@ -6,6 +6,8 @@ Files go **directly from device to device** (WebRTC). Nothing is uploaded to a s
 - **On the PC:** a Chrome extension, or just the website: **https://tejukargal.github.io/phone-pc-share/**
 - **On the phone:** the Android app (adds **Send to PC** to the Share menu), or just the phone's browser.
 
+Made with ❤️ by **Thejaraj R**
+
 ## Downloads
 
 | What | Link |
@@ -80,3 +82,7 @@ legacy/     the old Python Wi-Fi server (not needed any more)
 Build: `python tools/package.py` (needs Android SDK + JDK 17). The web app has no build step.
 The transfer protocol is described at the top of `web/link.js` and is implemented again in
 `android/app/src/main/java/com/pcshare/app/PeerLink.kt`.
+
+## Developer
+
+Made with ❤️ by **Thejaraj R** ([@tejukargal](https://github.com/tejukargal))
