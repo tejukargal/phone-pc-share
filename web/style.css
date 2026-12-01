@@ -101,6 +101,8 @@ code { font-family: ui-monospace, Consolas, monospace; background: var(--bar); c
 
 footer { text-align: center; margin-top: 18px; }
 footer a { margin-left: 4px; }
+.credit { margin-top: 10px; font-size: 14px; color: var(--text); }
+.credit .heart { color: #e11d48; }
 
 @media (max-width: 520px) {
   .wrap { padding: 12px 12px 28px; }

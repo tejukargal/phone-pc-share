@@ -1,7 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Phone PC Share",
-  "version": "2.0.0",
+  "version": "2.1.0",
+  "author": "Thejaraj R",
   "description": "Send files and text between your phone and this PC. Direct device-to-device transfer (WebRTC).",
   "minimum_chrome_version": "116",
   "action": {

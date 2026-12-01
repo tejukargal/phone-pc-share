@@ -146,6 +146,10 @@ class MainActivity : Activity() {
             setPadding(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(12))
             setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SITE_URL))) }
         })
+        content.addView(ui.body("Made with ❤️ by Thejaraj R", ui.text, 14f).apply {
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, ui.dp(8), 0, ui.dp(16))
+        })
     }
 
     private fun pairCard() = ui.card().apply {
