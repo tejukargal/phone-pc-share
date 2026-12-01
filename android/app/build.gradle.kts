@@ -13,9 +13,9 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "2.0"
-        // WebRTC ships native code per CPU type. Phones are ARM; x86_64 keeps emulators working.
+        // WebRTC ships native code per CPU type; real phones are ARM (64-bit, plus 32-bit for older phones).
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
         }
     }
 
