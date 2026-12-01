@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "Phone PC Share",
+  "version": "2.0.0",
+  "description": "Send files and text between your phone and this PC. Direct device-to-device transfer (WebRTC).",
+  "minimum_chrome_version": "116",
+  "action": {
+    "default_title": "Open Phone PC Share",
+    "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png" }
+  },
+  "icons": { "16": "icons/icon-16.png", "32": "icons/icon-32.png", "48": "icons/icon-48.png", "128": "icons/icon-128.png" },
+  "background": { "service_worker": "background.js" },
+  "permissions": ["downloads"]
+}

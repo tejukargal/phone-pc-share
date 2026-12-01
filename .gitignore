@@ -1,0 +1,15 @@
+# personal files (received files, the old app's PIN)
+Shared/
+legacy/Shared/
+pcshare.json
+__pycache__/
+
+# build output
+dist/
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/.kotlin/
+*.iml

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Phone PC Share</title>
+<link rel="icon" href="icons/icon-128.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="icons/icon-128.png" alt="" class="logo">
+    <div class="titles">
+      <h1>Phone PC Share</h1>
+      <div class="sub"><span class="dot" id="statusDot"></span><span id="statusText">Starting…</span></div>
+    </div>
+    <button class="icon-btn" id="themeBtn" title="Switch light / dark">&#9680;</button>
+  </header>
+
+  <!-- PC view -->
+  <section id="pcView" hidden>
+    <div class="card" id="pairCard">
+      <div class="pair">
+        <div id="qr" class="qr"></div>
+        <div class="pair-info">
+          <h2>Connect a phone</h2>
+          <ol>
+            <li>Scan this code with the <b>Phone PC Share</b> Android app, or with the phone camera to use the browser.</li>
+            <li>Keep this page open while you share.</li>
+          </ol>
+          <div class="code-row">Pairing code <code id="pairCode">…</code>
+            <button class="link-btn" id="copyCode">Copy link</button></div>
+          <div class="pc-name">This PC is called <b id="pcName">…</b> <button class="link-btn" id="renameBtn">Rename</button></div>
+          <div class="pair-links"><a id="apkLink" class="btn ghost small" target="_blank" rel="noopener">Get the Android app</a>
+            <button class="link-btn danger" id="resetBtn" title="Phones paired before will need to scan again">New pairing code</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Devices</h2>
+      <div id="devices" class="devices"><div class="empty">No phone connected yet.</div></div>
+    </div>
+  </section>
+
+  <!-- Phone (browser) view -->
+  <section id="phoneView" hidden>
+    <div class="card" id="phoneConnect">
+      <h2 id="phoneTitle">Connecting…</h2>
+      <p class="muted" id="phoneMsg">Finding your PC.</p>
+      <div class="actions"><button id="retryBtn" hidden>Try again</button>
+        <a id="apkLink2" class="btn ghost" target="_blank" rel="noopener">Get the Android app</a></div>
+    </div>
+  </section>
+
+  <div class="card" id="sendCard" hidden>
+    <h2 id="sendTitle">Send files</h2>
+    <div class="drop" id="drop">
+      <button id="pick" class="big">Choose files</button>
+      <div class="muted small" id="dropHint">or drag &amp; drop files here</div>
+      <input type="file" id="fileInput" multiple hidden>
+    </div>
+  </div>
+
+  <div class="card" id="textCard" hidden>
+    <h2>Shared text &amp; links</h2>
+    <textarea id="text" placeholder="Type or paste text, then press Send. It appears on the other device."></textarea>
+    <div class="actions">
+      <button id="sendText">Send</button>
+      <button class="ghost" id="copyText">Copy</button>
+      <button class="ghost" id="openLink" hidden>Open link</button>
+      <span class="muted small" id="textStatus"></span>
+    </div>
+  </div>
+
+  <div class="card" id="filesCard" hidden>
+    <div class="card-head">
+      <h2>Files</h2>
+      <button class="link-btn" id="clearBtn">Clear list</button>
+    </div>
+    <div id="saveSetting" class="save-setting" hidden></div>
+    <div id="files"><div class="empty">Files you send or receive show up here.</div></div>
+  </div>
+
+  <footer class="muted small">
+    Files go straight between your devices (WebRTC). Nothing is uploaded to a server.
+    <a id="repoLink" target="_blank" rel="noopener">Source &amp; downloads</a>
+  </footer>
+</div>
+
+<script src="config.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="vendor/qrcode.min.js"></script>
+<script src="link.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
