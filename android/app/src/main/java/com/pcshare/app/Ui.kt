@@ -27,6 +27,20 @@ class Ui(private val a: Activity) {
     val accentSoft = a.getColor(R.color.accent_soft)
     val ok = a.getColor(R.color.ok)
     val danger = a.getColor(R.color.danger)
+    val okSoft = a.getColor(R.color.ok_soft)
+    val warn = a.getColor(R.color.warn)
+    val warnSoft = a.getColor(R.color.warn_soft)
+    val dangerSoft = a.getColor(R.color.danger_soft)
+
+    /** Colours for a connection state: [strong] for text/dots/borders, [soft] for the screen backdrop. */
+    data class Tone(val strong: Int, val soft: Int)
+
+    fun tone(state: String) = when (state) {
+        "online" -> Tone(ok, okSoft)
+        "connecting" -> Tone(warn, warnSoft)
+        "offline", "idle" -> Tone(danger, dangerSoft)
+        else -> Tone(accent, bg)
+    }
 
     fun dp(v: Int) = (v * a.resources.displayMetrics.density).toInt()
 
@@ -102,6 +116,12 @@ class Ui(private val a: Activity) {
     fun badge(s: String, fg: Int = accent, bgc: Int = accentSoft) = TextView(a).apply {
         text = s; textSize = 12f; setTextColor(fg); background = shape(bgc, 20)
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); setPadding(dp(10), dp(3), dp(10), dp(4))
+    }
+
+    /** Rounded status chip: a coloured dot and bold text, e.g. "● Connected". */
+    fun statusPill(s: String, t: Tone) = TextView(a).apply {
+        text = "●  $s"; textSize = 13f; setTextColor(t.strong); background = shape(card, 20, t.strong)
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD); setPadding(dp(12), dp(5), dp(12), dp(6))
     }
 
     fun fileIcon(name: String) = TextView(a).apply {

@@ -2,7 +2,9 @@ package com.pcshare.app
 
 import android.Manifest
 import android.app.Activity
+import android.animation.ValueAnimator
 import android.app.AlertDialog
+import android.content.res.ColorStateList
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -18,6 +20,7 @@ import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -35,6 +38,10 @@ class MainActivity : Activity() {
 
     private lateinit var ui: Ui
     private lateinit var content: LinearLayout
+    private lateinit var root: ScrollView
+    private var backdrop = 0
+    private var backdropAnim: ValueAnimator? = null
+    private val version by lazy { try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (_: Exception) { "" } }
     private val main = Handler(Looper.getMainLooper())
 
     // connection used to receive from the PC while this screen is visible
@@ -52,9 +59,10 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         ui = Ui(this)
         content = ui.column(16, 12)
-        val scroll = ScrollView(this).apply { addView(content); isFillViewport = true; clipToPadding = false }
-        ui.edgeToEdge(scroll)
-        setContentView(scroll)
+        backdrop = ui.bg
+        root = ScrollView(this).apply { addView(content); isFillViewport = true; clipToPadding = false; setBackgroundColor(backdrop) }
+        ui.edgeToEdge(root)
+        setContentView(root)
         render()
         if (Build.VERSION.SDK_INT >= 33 &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -125,14 +133,19 @@ class MainActivity : Activity() {
     private fun render() {
         content.removeAllViews()
         val paired = Pairing.id(this) != null
+        val tone = ui.tone(if (paired) state else "unpaired")
+        setBackdrop(tone.soft)
 
-        // header
+        // header: logo, name + compact version, and (when paired) the connection status
         val logo = ImageView(this).apply {
             setImageResource(R.mipmap.ic_launcher)
             layoutParams = LinearLayout.LayoutParams(ui.dp(40), ui.dp(40))
         }
-        val head = ui.row(12, logo, ui.title("Phone PC Share")).apply { setPadding(0, ui.dp(8), 0, ui.dp(16)) }
-        content.addView(head)
+        val name = ui.row(8, ui.title("Phone PC Share", 19f))
+        if (version.isNotEmpty()) name.addView(ui.badge("v$version", ui.muted, ui.card).apply {
+            textSize = 11f; setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(3))
+        }, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { marginStart = ui.dp(8) })
+        content.addView(ui.row(12, logo, name).apply { setPadding(0, ui.dp(8), 0, ui.dp(16)) })
 
         content.addView(if (paired) pcCard() else pairCard())
         if (paired) {
@@ -157,30 +170,67 @@ class MainActivity : Activity() {
         addView(ui.wide(ui.secondary("Enter pairing code") { enterCode() }))
     }
 
+    private fun statusWord() = when (state) {
+        "online" -> "Connected"
+        "connecting" -> "Connecting"
+        "offline" -> "Disconnected"
+        else -> "Not connected"
+    }
+
+    /** Fades the screen backdrop to the colour of the current connection state. */
+    private fun setBackdrop(color: Int) {
+        if (color == backdrop) return
+        backdropAnim?.cancel()
+        backdropAnim = ValueAnimator.ofArgb(backdrop, color).apply {
+            duration = 300
+            addUpdateListener { root.setBackgroundColor(it.animatedValue as Int) }
+            start()
+        }
+        backdrop = color
+    }
+
     private fun pcCard() = ui.card().apply {
-        addView(ui.label("Your PC"))
+        val tone = ui.tone(state)
+        // The card's border takes the state colour, so the status reads at a glance.
+        background = ui.shape(ui.card, 18).apply { setStroke(ui.dp(2), tone.strong) }
+        val label = ui.label("Your PC").apply { setPadding(0, 0, 0, 0) }
+        val top = ui.row(8, label, ui.statusPill(statusWord(), tone))
+        (label.layoutParams as LinearLayout.LayoutParams).apply { width = 0; weight = 1f }
+        addView(top, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            .apply { bottomMargin = ui.dp(6) })
         addView(ui.title(Pairing.name(this@MainActivity), 22f))
         when (state) {
-            "online", "connecting" -> {
-                val online = state == "online"
-                addView(ui.body(if (online) "● Connected" else "Connecting…", if (online) ui.ok else ui.muted, 14f)
-                    .apply { setPadding(0, ui.dp(4), 0, 0) })
-                // While connecting there are no buttons, so a second attempt can't be started on top of it.
-                if (online) addView(ui.row(4,
+            "online" -> {
+                addView(ui.body("Connected and ready to share", tone.strong, 15f).apply { setPadding(0, ui.dp(4), 0, 0) })
+                addView(ui.row(4,
                     ui.flat("Change PC") { scan() },
                     ui.flat("Unpair", ui.danger) { unpair() }).apply { setPadding(0, ui.dp(8), 0, 0) })
             }
+            "connecting" -> {
+                // No buttons while connecting, so a second attempt can't be started on top of this one.
+                val spinner = ProgressBar(this@MainActivity, null, android.R.attr.progressBarStyleSmall).apply {
+                    indeterminateTintList = ColorStateList.valueOf(tone.strong)
+                }
+                addView(ui.row(10, spinner, ui.body("Connecting to your PC…", tone.strong, 15f)).apply { setPadding(0, ui.dp(8), 0, ui.dp(2)) })
+            }
             else -> {
-                // Disconnected: no automatic retries. Say what happened and what to do, and let the user reconnect.
-                val lost = state == "offline"
-                addView(ui.body(if (lost) "PC disconnected" else "Not connected", if (lost) ui.danger else ui.muted, 15f)
-                    .apply { setPadding(0, ui.dp(4), 0, 0) })
-                if (lost && stateMsg.isNotEmpty()) addView(ui.body(stateMsg, ui.muted, 13f))
-                addView(ui.body("Open Phone PC Share on your PC (Chrome extension or website), then tap Connect. " +
-                    "If you just opened it, wait a few seconds first.", ui.text, 14f).apply { setPadding(0, ui.dp(8), 0, 0) })
-                addView(ui.wide(ui.primary("Connect") { link?.close(); link = null; connect() }, 14))
-                addView(ui.wide(ui.secondary("Scan QR again") { scan() }))
-                addView(ui.row(4, ui.flat("Unpair", ui.danger) { unpair() }).apply { setPadding(0, ui.dp(4), 0, 0) })
+                // Disconnected: no automatic retries. Say what happened and offer Reconnect / Scan QR code.
+                addView(ui.body(if (state == "offline") "PC disconnected" else "Not connected", tone.strong, 16f).apply {
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD; setPadding(0, ui.dp(6), 0, 0)
+                })
+                if (state == "offline" && stateMsg.isNotEmpty()) addView(ui.body(stateMsg, ui.muted, 13f))
+                addView(ui.body("Open Phone PC Share on your PC (Chrome extension or website), then tap Reconnect.",
+                    ui.text, 14f).apply { setPadding(0, ui.dp(8), 0, 0) })
+                val buttons = LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    val reconnect = ui.primary("Reconnect") { link?.close(); link = null; connect() }
+                    val rescan = ui.secondary("Scan QR code") { scan() }
+                    addView(reconnect, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+                    addView(rescan, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = ui.dp(10) })
+                }
+                addView(buttons, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+                    .apply { topMargin = ui.dp(14) })
+                addView(ui.row(4, ui.flat("Unpair", ui.danger) { unpair() }).apply { setPadding(0, ui.dp(6), 0, 0) })
             }
         }
     }

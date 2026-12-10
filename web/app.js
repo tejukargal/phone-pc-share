@@ -53,6 +53,24 @@
   for (const id of ["#apkLink", "#apkLink2"]) $(id).href = C.apkUrl;
   $("#repoLink").href = C.repoUrl;
 
+  // Share the GitHub link: the system share sheet if there is one, otherwise copy it.
+  $("#shareBtn").onclick = async () => {
+    const data = { title: "Phone PC Share", text: "Send files between your phone and PC. Get it here:", url: C.repoUrl };
+    if (navigator.share) {
+      try { await navigator.share(data); return; }
+      catch (e) { if (e.name === "AbortError") return; } // cancelled by the user; anything else falls back to copying
+    }
+    try { await navigator.clipboard.writeText(C.repoUrl); }
+    catch (e) {
+      const t = document.createElement("textarea"); t.value = C.repoUrl; document.body.appendChild(t);
+      t.select(); document.execCommand("copy"); t.remove();
+    }
+    const label = $("#shareLabel");
+    label.textContent = "Link copied ✓"; $("#shareBtn").classList.add("done");
+    clearTimeout(label.t);
+    label.t = setTimeout(() => { label.textContent = "Share GitHub link"; $("#shareBtn").classList.remove("done"); }, 2000);
+  };
+
   // ---------- connected devices ----------
   const links = new Set();
   const me = { name: ROLE === "pc" ? store.get("pcs.name", deviceGuess()) : deviceGuess(), kind: ROLE };

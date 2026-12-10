@@ -26,6 +26,10 @@ a { color: var(--accent); }
 header { display: flex; align-items: center; gap: 12px; margin: 4px 0 16px; }
 .logo { width: 40px; height: 40px; border-radius: 11px; }
 .titles { flex: 1; min-width: 0; }
+.share-btn { display: inline-flex; align-items: center; gap: 7px; height: 38px; white-space: nowrap; }
+.share-btn svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.share-btn:hover { border-color: var(--accent); color: var(--accent); }
+.share-btn.done { border-color: var(--ok); color: var(--ok); }
 h1 { font-size: 20px; margin: 0; line-height: 1.2; }
 .sub { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
@@ -108,4 +112,6 @@ footer a { margin-left: 4px; }
   .wrap { padding: 12px 12px 28px; }
   .pair { justify-content: center; }
   .file .btns .ghost { display: none; }
+  .share-btn #shareLabel { display: none; }
+  button.share-btn { width: 38px; padding: 0; justify-content: center; }
 }

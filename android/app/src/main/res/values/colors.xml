@@ -9,4 +9,8 @@
     <color name="accent_soft">#E8EFFF</color>
     <color name="ok">#16A34A</color>
     <color name="danger">#DC2626</color>
+    <color name="ok_soft">#E6F6EC</color>
+    <color name="warn">#C26A04</color>
+    <color name="warn_soft">#FDF1DF</color>
+    <color name="danger_soft">#FCEBEB</color>
 </resources>
