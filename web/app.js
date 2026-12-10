@@ -66,7 +66,7 @@
       sendProgress: (job, bytes) => job.row && job.row.progress(bytes),
       sendDone: (job, ok, err) => job.row && job.row.sendDone(ok, err),
       text: (value, l) => onText(value, l),
-      close: l => { links.delete(l); onLinksChanged(); if (ROLE === "phone") phoneDisconnected(); },
+      close: l => { links.delete(l); onLinksChanged(); if (ROLE === "phone") phoneDisconnected(l); },
     });
     return link;
   }
@@ -365,7 +365,7 @@
   };
 
   // ================= phone (browser) role =================
-  let phoneConn = null, phoneRetry = null;
+  let phoneConn = null;
   function startPhone() {
     $("#phoneView").hidden = false;
     $("#apkLink2").hidden = !/Android/i.test(navigator.userAgent);
@@ -379,7 +379,6 @@
   }
 
   function connectPhone() {
-    clearTimeout(phoneRetry);
     phoneMessage("Connecting…", "Finding your PC.", false);
     setStatus("Connecting…");
     if (!peer || peer.destroyed) {
@@ -410,10 +409,12 @@
     if (peer.open) go(); else peer.once("open", go);
   }
 
-  function phoneDisconnected() {
+  // No automatic retries: say what happened and let the user reconnect with one tap.
+  function phoneDisconnected(l) {
+    if (!l.peerName) return; // never got connected; the timeout/error message is already showing
     setStatus("Disconnected", "off");
-    phoneMessage("Disconnected", "Reconnecting…", true);
-    phoneRetry = setTimeout(connectPhone, 3000);
+    phoneMessage("PC disconnected", "Open Phone PC Share on your PC (extension or website), then tap Connect.", true);
+    for (const id of ["#sendCard", "#textCard"]) $(id).hidden = true; // keep received files visible
   }
 
   window.addEventListener("beforeunload", e => {

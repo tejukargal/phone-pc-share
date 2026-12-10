@@ -43,7 +43,6 @@ class MainActivity : Activity() {
     private var receiving = false
     private var state = "idle"          // idle | connecting | online | offline
     private var stateMsg = ""
-    private val retry = Runnable { connect() }
 
     private data class Received(val name: String, val size: Long, var got: Long = 0, var status: String = "receiving", var uri: Uri? = null)
     private val received = mutableListOf<Received>()
@@ -67,14 +66,13 @@ class MainActivity : Activity() {
     override fun onStop() {
         super.onStop()
         started = false
-        main.removeCallbacks(retry)
         if (!receiving) { link?.close(); link = null; state = "idle" }
     }
 
     // ---------- connection ----------
 
+    /** One connection attempt. There are no automatic retries: if it fails, the user taps Connect. */
     private fun connect() {
-        main.removeCallbacks(retry)
         val id = Pairing.id(this) ?: return
         if (link?.closed == false) return
         val l = PeerLink(this, id, listener)
@@ -96,7 +94,6 @@ class MainActivity : Activity() {
             link = null
             if (!started) return@post
             setState("offline", reason)
-            main.postDelayed(retry, 8000)
         }.let { }
 
         override fun onText(text: String) = main.post { pcText = text; render() }.let { }
@@ -163,20 +160,29 @@ class MainActivity : Activity() {
     private fun pcCard() = ui.card().apply {
         addView(ui.label("Your PC"))
         addView(ui.title(Pairing.name(this@MainActivity), 22f))
-        val (txt, color) = when (state) {
-            "online" -> "● Connected" to ui.ok
-            "connecting" -> "Connecting…" to ui.muted
-            "offline" -> stateMsg to ui.danger
-            else -> "Not connected" to ui.muted
+        when (state) {
+            "online", "connecting" -> {
+                val online = state == "online"
+                addView(ui.body(if (online) "● Connected" else "Connecting…", if (online) ui.ok else ui.muted, 14f)
+                    .apply { setPadding(0, ui.dp(4), 0, 0) })
+                // While connecting there are no buttons, so a second attempt can't be started on top of it.
+                if (online) addView(ui.row(4,
+                    ui.flat("Change PC") { scan() },
+                    ui.flat("Unpair", ui.danger) { unpair() }).apply { setPadding(0, ui.dp(8), 0, 0) })
+            }
+            else -> {
+                // Disconnected: no automatic retries. Say what happened and what to do, and let the user reconnect.
+                val lost = state == "offline"
+                addView(ui.body(if (lost) "PC disconnected" else "Not connected", if (lost) ui.danger else ui.muted, 15f)
+                    .apply { setPadding(0, ui.dp(4), 0, 0) })
+                if (lost && stateMsg.isNotEmpty()) addView(ui.body(stateMsg, ui.muted, 13f))
+                addView(ui.body("Open Phone PC Share on your PC (Chrome extension or website), then tap Connect. " +
+                    "If you just opened it, wait a few seconds first.", ui.text, 14f).apply { setPadding(0, ui.dp(8), 0, 0) })
+                addView(ui.wide(ui.primary("Connect") { link?.close(); link = null; connect() }, 14))
+                addView(ui.wide(ui.secondary("Scan QR again") { scan() }))
+                addView(ui.row(4, ui.flat("Unpair", ui.danger) { unpair() }).apply { setPadding(0, ui.dp(4), 0, 0) })
+            }
         }
-        addView(ui.body(txt, color, 14f).apply { setPadding(0, ui.dp(4), 0, 0) })
-        val buttons = ui.row(4,
-            ui.flat("Reconnect") { link?.close(); link = null; connect() },
-            ui.flat("Change PC") { scan() },
-            ui.flat("Unpair", ui.danger) { unpair() })
-        buttons.setPadding(0, ui.dp(8), 0, 0)
-        if (state == "online" || state == "connecting") buttons.getChildAt(0).visibility = View.GONE
-        addView(buttons)
     }
 
     private fun sendCard() = ui.card().apply {
